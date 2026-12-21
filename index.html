@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotwatch · Supply review desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#143837;font:16px/1.5 system-ui}header{background:#103937;color:#fff;border-top:5px solid #efb762}
+main,section{max-width:1140px;margin:auto;padding:24px 4vw}section{padding-bottom:28px}
+header b,small{letter-spacing:2px;font-size:12px}header b{color:#a0e9cd}h1{font:normal clamp(38px,5vw,62px)/1 Georgia;margin:16px 0}h2{font-size:22px;margin:8px 0}
+button{border:none;background:#f4bf73;color:#0f3532;border-radius:6px;cursor:pointer;font:bold 15px system-ui;padding:13px 18px;margin:8px 6px 0 0}
+button+button{background:#235351;color:white}button:hover{outline:2px solid #eee}button:disabled{opacity:.5;cursor:wait}
+article{padding:16px 20px;background:white;border:1px solid #d4ded7;border-radius:8px;margin:10px 0}
+p{margin:6px 0 10px}#mode,a{color:#096958}#mode{font-weight:bold}
+#log{font:14px/1.6 monospace;color:#355f5d;white-space:pre-wrap}details{padding:14px 4px;border-top:1px solid #cad3ca}
+summary{cursor:pointer;font-weight:600}pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#eff4f0;padding:12px}
+footer{font-size:14px;padding:18px 0}#result{overflow-wrap:anywhere}#result>p{color:#426460}
+input{display:block;width:min(100%,480px);border:1px solid #5d7771;border-radius:6px;background:white;color:#103937;padding:12px;font:inherit}
+label{display:block;font-weight:650;margin:18px 0 5px}
+:focus-visible{outline:3px solid #00766b;outline-offset:3px}
+header :focus-visible{outline-color:white}
+#mode{position:sticky;top:0;z-index:1;padding:9px 0;background:#f7f6ef;border-bottom:2px solid #00766b}
+summary{scroll-margin-top:72px}
+#log{overflow-wrap:anywhere}
+</style>
+<header><section><b>LOTWATCH　 /　 US SUPPLY DESK</b>
+<h1>Which listings changed?</h1>
+<p>Compare public shortage listings with a snapshot you reviewed. Inspect each package before acting.</p>
+<button id="live">Check openFDA ↗</button><button id="demo">Simulate changes</button><button id="stale">Test stale feed</button>
+</section></header>
+<main><div id="mode" aria-live="polite">Ready · No data loaded</div>
+<article><small>EXECUTION LOG</small><div id="log">Select a run above. Simulations use fictional records and never update your baseline.</div></article>
+<div id="result"></div>
+<footer><p>Inventory research only. A Current listing can include available packages. Verify reports with <a href="https://open.fda.gov/apis/drug/drugshortages/">openFDA</a>. No medical advice, ordering or FDA endorsement.</p>
+<strong>Contributions</strong> · Candice commissioned and authorized this project. OpenAI Codex designed, coded, tested and documented it. No human coding or field validation claimed.</footer>
+</main><script type="module" src="./app.mjs"></script></html>
