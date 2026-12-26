@@ -23,17 +23,19 @@ summary{scroll-margin-top:72px}
 .availability div{padding:10px;background:#edf5ef;border-left:3px solid #187264}
 .availability strong{display:block;font:32px Georgia}
 .availability span{font-size:14px}
-.hold{border-left:5px solid #bd691f;background:#fff3de}
+.audit{border-left:5px solid #187264}.audit .availability div:first-child{background:#fff2da;border-color:#ae5c13}
+.coverage,.hold{border-left:5px solid #bd691f;background:#fff3de}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px 3px;border-bottom:1px solid #cad3ca}table tr:nth-child(2){background:#fff2da}
 </style>
 <header><section><b>LOTWATCH　 /　 US SUPPLY DESK</b>
 <h1>Which listings changed?</h1>
 <p>Compare public shortage listings with a snapshot you reviewed. Inspect each package before acting.</p>
-<button id="live">Check openFDA ↗</button><button id="demo">Simulate changes</button><button id="stale">Test stale feed</button>
-</section></header>
+<button id="live">Check openFDA ↗</button><button id="demo">Simulate changes</button><button id="compare">Compare ranking methods</button><button id="stale">Test stale feed</button>
+<button id="fault">Test missing alert</button></section></header>
 <main><div id="mode" aria-live="polite">Ready · No data loaded</div>
-<article><small>EXECUTION LOG</small><div id="log">Select a run above. Simulations use fictional records and never update your baseline.</div></article>
+<article><small>EXECUTION LOG</small><div id="log">Start with Compare ranking methods to see why a package moves up. Then try Test missing alert to see the audit stop a faulty report. Simulations use fictional records and never update your baseline.</div></article>
 <div id="result"></div>
-<footer><p><a href="https://candicewu0515.github.io/lotwatch/walkthrough.mp4">56-second walkthrough · earlier build</a> · <a href="https://github.com/candicewu0515/lotwatch">Source and local setup</a></p><p>Inventory research only. A Current listing can include available packages. Verify reports with <a href="https://open.fda.gov/apis/drug/drugshortages/">openFDA</a>. No medical advice, ordering or FDA endorsement.</p>
+<footer><p><a href="https://candicewu0515.github.io/lotwatch/walkthrough.mp4">Technical walkthrough · Review B</a> · <a href="https://github.com/candicewu0515/lotwatch">Source and local setup</a></p><p>Inventory research only. A Current listing can include available packages. Verify reports with <a href="https://open.fda.gov/apis/drug/drugshortages/">openFDA</a>. No medical advice, ordering or FDA endorsement.</p>
 <strong>Contributions</strong> · Candice commissioned and authorized this project. OpenAI Codex designed, coded, tested and documented it. No human coding or field validation claimed.</footer>
 </main><script type="module" src="./app.mjs"></script></html>
 

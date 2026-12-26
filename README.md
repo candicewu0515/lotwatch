@@ -24,11 +24,35 @@ A key combines generic name, package NDC, company and presentation. Compare mult
 
 ## Review update
 
-Version 3 binds page metadata to the snapshot digest. Version 2 snapshots stay in browser storage but cannot serve as the new baseline. Approve a new complete read. Comparisons collapse whitespace and trim fields without changing raw audit rows. Review the change summary and expand for prior and latest source rows. Search changed packages by NDC, name or company. Escape clears the filter. Approval always covers the full snapshot, including hidden rows. Simulations and unsuccessful reads never approve a baseline.
+Version 3 binds page metadata to the snapshot digest. Version 2 snapshots stay in browser storage but cannot serve as the new baseline. Approve a new complete read. Comparisons collapse whitespace and trim fields without changing raw audit rows. Review the change summary and expand for prior and latest source rows. Search changed packages by NDC, name or company. Escape clears the filter. Clear any filter hiding changes before approving the full snapshot. Simulations and unsuccessful reads never approve a baseline.
 
-[Open the browser app](https://candicewu0515.github.io/lotwatch/) · [56-second technical walkthrough](https://candicewu0515.github.io/lotwatch/walkthrough.mp4). The captioned screenshots show an earlier working build before filters and retries were added.
+[Open the browser app](https://candicewu0515.github.io/lotwatch/) · [Technical walkthrough](https://candicewu0515.github.io/lotwatch/walkthrough.mp4). The captioned walkthrough shows the local application using a public feed and separate fictional simulations.
 
 
 ### Reading the supply summary
 
-The check time is UTC. Feed age uses UTC calendar dates and a seven-day cutoff. Only rows listed as Current enter the availability breakdown. Availability is grouped by the prefixes Available, Limited and Unavailable. Unrecognized or missing values stay in Other / unknown. Expand a profile for each reported package and its date. The walkthrough is hosted on the public site. For local playback use the absolute video link above.
+The check time is UTC. Feed age uses UTC calendar dates and a seven-day cutoff. Only rows listed as Current enter the availability breakdown. Availability uses recognized labels and comma-delimited qualifiers. Unrecognized or missing values stay in Other / unknown. Expand a profile for each reported package and its date. The walkthrough is hosted on the public site. For local playback use the absolute video link above.
+
+## Verification · December 26, 2026
+
+Start with Simulate changes. Six distinct package keys span both fictional snapshots. Three changed. Open Example A for the closest peer and the features with the largest summed squared differences. This describes the peer comparison, not the cause of a shortage. Select Test missing alert. The simulation drops the top item after ranking. A signed frequency table over the two snapshots detects the omission and blocks the entire report before display or approval. Run Simulate changes again to recover.
+
+The verifier shares key normalization with the ranker but independently counts row differences, checks evidence references, priority classes and tier ordering. It does not validate upstream facts, the feature design or the key definition. It is deterministic, without an external AI service.
+
+Local Chrome, 390 × 844 viewport, December 26: both live runs read 1,608 rows dated December 25. After approval in a disposable browser context and a simulated failed run, 1,591 keys matched with zero changes. Both stale and dropped-alert simulations produced HOLD. The optional browser test requires Chrome and Playwright available to Node. With the local server running, execute `node smoke.cjs`. The application itself requires neither Playwright nor a package install.
+
+## Review 10 · revision, December 26
+
+Try Compare ranking methods to isolate the effect of the nearest-neighbour tie-break on three fictional edits. Test missing alert blocks the report. Simulate changes restores the intact comparison. Download review JSON saves all changes locally, including hidden rows, only after a comparison. Files identify simulated inputs. No remote upload occurs.
+
+The verifier recomputes peer scores with the same model and checks within-tier order. It can catch a reordered list but shares model errors. Missing keys may show same-NDC, same-supplier additions as possible relabels. They remain distinct. A provisional local rule locks approval if at least ten prior keys and at least one quarter disappear together. Inspect sources and retry. Persistent large legitimate changes require separate review. This threshold has no field validation.
+
+Use Find a Current profile to narrow the first read. Expand a match for all its Current rows. Unknown availability descriptions stay separate. Row dates accept US month/day/year or ISO dates. A new upstream format may pause the report. Codex implemented and tested these revisions.
+
+## Filtered review and evidence checks · revision B
+
+Use the changed-package search to narrow the list. Clear the filter to restore full-baseline approval if any package is hidden. Approval does not prove that every row was read. The separate Current profile lookup only navigates profile details.
+
+A JSON download includes every change, the hidden count, a summary and per-row references to the original page URL, global row and within-page row (both one-based). Live URLs can change. Simulations label fictional evidence and fingerprint both inputs. Identical tracked records straddling a page boundary produce a warning. Both records remain counted. Other pagination shifts can still escape detection.
+
+Optional test: with Chrome and Playwright installed run node review.cjs from this directory. Its isolated test browser intercepts the feed locally and uses 1,003 synthetic rows. It does not contact FDA or modify a personal browser profile.

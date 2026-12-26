@@ -47,3 +47,34 @@ test('a stale feed and a rate limit require different recovery',()=>{
   assert.match(recovery('FDA HTTP 429'),/Wait/)
   assert.match(recovery('Feed outside 0–7 day window'),/clock/)
 })
+
+import {reconcile,driver} from './engine.mjs'
+const scenario=async()=>{
+  const {old,page}=fixture(day),data=await get(page)
+  return {old,data,list:rank(old,data,profiles(data.rows))}
+}
+test('audit partitions the union and distinguishes a first run',async()=>{
+  const {old,data,list}=await scenario()
+  assert.deepEqual(reconcile(old,data,list),{total:6,unchanged:3,counts:[1,1,1]})
+  assert.equal(reconcile(null,data,[]),null)
+  assert.equal(reconcile(data,data,[]).unchanged,5)
+})
+test('missing, duplicate, misclassified and reordered alerts fail closed',async()=>{
+  const {old,data,list}=await scenario()
+  for(const bad of [list.slice(1),[...list,list[2]],[...list].reverse(),[{...list[0],tier:2},...list.slice(1)],[{...list[0],before:[]},...list.slice(1)]])
+    assert.throws(()=>reconcile(old,data,bad),/Audit mismatch/)
+})
+test('audit respects duplicate counts and row permutations',async()=>{
+  const {data}=await scenario()
+  const next={...data,rows:data.rows.slice().reverse()}
+  assert.equal(reconcile(data,next,[]).unchanged,5)
+  next.rows.push(data.rows[0])
+  assert.throws(()=>reconcile(data,next,[]))
+  assert.deepEqual(reconcile(data,next,rank(data,next,[])).counts,[1,0,0])
+})
+test('peer explanation reflects measured feature differences',async()=>{
+  const {data}=await scenario()
+  const points=profiles(data.rows)
+  assert.match(driver(points.find(p=>p.name==='Example A'),new Map(points.map(p=>[p.name,p]))),/unavailable share/)
+  assert.match(driver(null),/No peer/)
+})
