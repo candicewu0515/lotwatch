@@ -1,4 +1,4 @@
-import {collect,brief,clean,verify,rank,profiles,fixture,checkDate} from './engine.mjs'
+import {availabilitySummary,recovery,collect,brief,clean,verify,rank,profiles,fixture,checkDate} from './engine.mjs'
 const $=id=>document.getElementById(id)
 const add=(root,tag,text)=>{
   const node=document.createElement(tag)
@@ -38,7 +38,8 @@ function source(box,snapshot,r){
 async function run(mode){
   const live=mode==='live',today=date(),out=$('result')
   const label=live?'LIVE · openFDA':'SIMULATED · fictional records'
-  $('mode').textContent=label
+  $('mode').textContent=label+' · Checking…'
+  const checked=new Date().toISOString().slice(0,19).replace('T',' ')+' UTC'
   out.replaceChildren()
   $('log').textContent=''
   const buttons=document.querySelectorAll('header button')
@@ -53,6 +54,21 @@ async function run(mode){
     const points=profiles(data.rows)
     const changes=rank(old,data,points)
     log('Compare · '+(old?'baseline '+old.stamp:'no approved baseline')+'   /   Rank · '+points.length+' Current names · kNN')
+    const age=(Date.parse(today)-Date.parse(data.stamp))/86400000
+    $('mode').textContent=label+' · Feed '+data.stamp+' · '+age+'d old'
+    const panel=add(out,'article','')
+    add(panel,'small','CHECKED '+checked)
+    const buckets=availabilitySummary(data.rows)
+    const current=buckets.reduce((sum,b)=>sum+b.count,0)
+    add(panel,'h2',current+' Current rows out of '+data.rows.length)
+    const grid=add(panel,'div','')
+    grid.className='availability'
+    for(const {name,count} of buckets){
+      const cell=add(grid,'div','')
+      add(cell,'strong',String(count))
+      add(cell,'span',name)
+    }
+    add(panel,'p','Current describes a shortage listing. Availability describes the individual presentation. Counts include repeated rows and do not measure local stock.')
     add(out,'h2',old?changes.length+' changed package keys':'First read · review before saving')
     add(out,'p',old?'Unavailable increases first, then missing keys, then other edits. Peer distance breaks ties. Missing does not mean resolved.':'A first read cannot establish changes. Expand a profile, then save this snapshot locally.')
     const entries=[]
@@ -121,12 +137,24 @@ async function run(mode){
     for(const point of points){
       const rows=data.rows.filter(r=>clean(r.generic_name)===point.name&&clean(r.status)==='Current')
       const box=explain(out,point.score.toFixed(3)+'　'+point.name+' · '+point.n+' rows',{point,rows})
-      if(live)source(box,data,rows[0])
+      const lines=document.createElement('div')
+      for(const row of rows){
+        const line=add(lines,'p',row.package_ndc+' · '+row.company_name+' · '+(row.availability||'unknown')+' · Updated '+row.update_date+' ')
+        if(live)source(line,data,row)
+      }
+      box.querySelector('pre').before(lines)
     }
   }catch(e){
     out.replaceChildren()
     $('mode').textContent=label+' · HOLD'
-    log(e.message+' · No briefing issued. Baseline preserved. Retry later or run a simulation.')
+    log(e.message+' · No briefing issued. Baseline preserved.')
+    const hold=add(out,'article','')
+    hold.className='hold'
+    add(hold,'small','CHECKED '+checked)
+    add(hold,'h2','Review paused')
+    add(hold,'p',recovery(e.message))
+    add(hold,'p','No data substituted. Simulations are separate and never update your baseline.')
   }finally{buttons.forEach(b=>b.disabled=false)}
 }
 for(const mode of ['live','demo','stale'])$(mode).onclick=()=>run(mode)
+

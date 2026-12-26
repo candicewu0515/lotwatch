@@ -120,3 +120,22 @@ export function brief({before,after,tier}){
     'Verify the changed fields and reporting date before updating the local baseline.'][tier]
   return {summary,review,delta}
 }
+
+
+export function availabilitySummary(rows){
+  const names=['Available','Limited','Unavailable','Other / unknown']
+  const totals=[0,0,0,0]
+  for(const row of rows){
+    if(clean(row.status)!=='Current')continue
+    const label=clean(row.availability).toLowerCase()
+    const bucket=['available','limited','unavailable'].findIndex(key=>label.startsWith(key))
+    totals[bucket<0?3:bucket]++
+  }
+  return names.map((name,i)=>({name,count:totals[i]}))
+}
+export function recovery(message){
+  if(message.includes('429'))return 'Rate limited. Wait before checking again.'
+  if(message.includes('outside'))return 'Check the source date and your clock. Wait for a fresh feed.'
+  if(/baseline/i.test(message))return 'Inspect the saved baseline before trying again.'
+  return 'Check connectivity and retry. If direct browser access fails, use the local server in the README.'
+}
