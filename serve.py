@@ -10,6 +10,8 @@ class Desk(BaseHTTPRequestHandler):
         if self.headers.get('Host') != '127.0.0.1:8765':
             return self.send_error(403)
         path = '/index.html' if self.path == '/' else self.path
+        if path in ("/app.mjs?v=reviewB","/engine.mjs?v=reviewB"):
+            path = path.split("?")[0]
         if path in ('/index.html','/app.mjs','/engine.mjs'):
             body = Path(__file__).with_name(path[1:]).read_bytes()
             mime = 'text/html' if path.endswith('.html') else 'text/javascript'
