@@ -28,3 +28,7 @@ Version 3 binds page metadata to the snapshot digest. Version 2 snapshots stay i
 
 [Open the browser app](https://candicewu0515.github.io/lotwatch/) · [56-second technical walkthrough](https://candicewu0515.github.io/lotwatch/walkthrough.mp4). The captioned screenshots show an earlier working build before filters and retries were added.
 
+
+### Reading the supply summary
+
+The check time is UTC. Feed age uses UTC calendar dates and a seven-day cutoff. Only rows listed as Current enter the availability breakdown. Availability is grouped by the prefixes Available, Limited and Unavailable. Unrecognized or missing values stay in Other / unknown. Expand a profile for each reported package and its date. The walkthrough is hosted on the public site. For local playback use the absolute video link above.

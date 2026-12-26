@@ -36,3 +36,14 @@ test('nearest profiles include at most three other names',()=>{
   }
 })
 
+
+import {availabilitySummary,recovery} from './engine.mjs'
+test('listing status and reported availability stay separate',()=>{
+  const rows=['Available','Unavailable, 45 days',' Limited Availability ','','Other'].map(availability=>({status:'Current',availability}))
+  rows.push({status:'Resolved',availability:'Available'})
+  assert.deepEqual(availabilitySummary(rows).map(x=>x.count),[1,1,1,2])
+})
+test('a stale feed and a rate limit require different recovery',()=>{
+  assert.match(recovery('FDA HTTP 429'),/Wait/)
+  assert.match(recovery('Feed outside 0–7 day window'),/clock/)
+})
