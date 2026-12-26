@@ -39,6 +39,9 @@ export async function collect(read,today,log){
         if(typeof value!=='string'||(i<6&&!value.trim()))throw Error('Missing or invalid '+k)
         r[k]=value
       }
+      const normalized=clean(r.update_date).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,(_,m,d,y)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'))
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(normalized)||!Number.isFinite(Date.parse(normalized))||
+        new Date(normalized).toISOString().slice(0,10)!==normalized)throw Error('Invalid update_date')
       rows.push(r)
     }
     log('Validated · '+rows.length+' / '+total+' rows · '+stamp)
@@ -54,12 +57,16 @@ function groups(rows,identify){
   }
   return out
 }
+function category(value){
+  const label=clean(value).toLowerCase()
+  return ['available','limited','unavailable'].findIndex(s=>label===s||label.startsWith(s+',')||(s==='limited'&&/^limited availability(?:,|$)/.test(label)))
+}
 export function profiles(rows){
   const names=groups(rows.filter(r=>clean(r.status)==='Current'),r=>clean(r.generic_name))
   if(names.size>600)throw Error('Peer comparison capacity exceeded')
   const points=Array.from(names,([name,items])=>{
     const n=items.length
-    const rates=['unavailable','limited','available'].map(s=>items.filter(r=>clean(r.availability).toLowerCase().startsWith(s)).length/n)
+    const rates=['unavailable','limited','available'].map((_,i)=>items.filter(r=>category(r.availability)===2-i).length/n)
     return {name,n,vector:[...rates,1/new Set(items.map(r=>clean(r.company_name))).size,1/Math.sqrt(n)]}
   })
   return points.map(p=>{
@@ -70,19 +77,22 @@ export function profiles(rows){
 }
 export function rank(old,data,points){
   if(!old)return []
+  if(!points?.length)points=profiles(data.rows)
   if(old.stamp>data.stamp)throw Error('Feed older than baseline')
   const a=groups(old.rows,key),b=groups(data.rows,key)
   const list=[]
+  const additions=groups(data.rows.filter(r=>!a.has(key(r))),r=>clean(r.package_ndc))
   const canon=rows=>JSON.stringify(rows.map(r=>JSON.stringify(fields.map(k=>clean(r[k])))).sort())
   for(const k of new Set([...a.keys(),...b.keys()])){
     const before=a.get(k)||[],after=b.get(k)||[]
     if(canon(before)===canon(after))continue
     const row=after[0]||before[0]
     const profile=points.find(p=>p.name===clean(row.generic_name))
-    const count=items=>items.filter(r=>clean(r.status)==='Current'&&/^unavailable/i.test(clean(r.availability))).length
+    const count=items=>items.filter(r=>clean(r.status)==='Current'&&category(r.availability)===2).length
     const tier=!after.length?1:count(after)>count(before)?0:2
     const reason=['More Current rows marked unavailable','Missing from feed · verify','Other change'][tier]
-    list.push({row,before,after,tier,reason,score:profile?.score??0,profile})
+    const alternatives=tier===1?(additions.get(clean(row.package_ndc))||[]).filter(r=>clean(r.company_name)===clean(row.company_name)):[]
+    list.push({row,before,after,tier,reason,alternatives,score:profile?.score??0,profile})
   }
   return list.sort((x,y)=>x.tier-y.tier||y.score-x.score||key(x.row).localeCompare(key(y.row)))
 }
@@ -128,7 +138,7 @@ export function availabilitySummary(rows){
   for(const row of rows){
     if(clean(row.status)!=='Current')continue
     const label=clean(row.availability).toLowerCase()
-    const bucket=['available','limited','unavailable'].findIndex(key=>label.startsWith(key))
+    const bucket=category(label)
     totals[bucket<0?3:bucket]++
   }
   return names.map((name,i)=>({name,count:totals[i]}))
@@ -138,4 +148,59 @@ export function recovery(message){
   if(message.includes('outside'))return 'Check the source date and your clock. Wait for a fresh feed.'
   if(/baseline/i.test(message))return 'Inspect the saved baseline before trying again.'
   return 'Check connectivity and retry. If direct browser access fails, use the local server in the README.'
+}
+
+// Independent signed row counts. No calls to rank(), groups() or its serializer.
+export function reconcile(old,data,changes){
+  const fail=()=>{throw Error('Audit mismatch · incomplete or inconsistent ranking')}
+  if(!old){
+    if(changes.length)fail()
+    return null
+  }
+  const pending=new Map()
+  function visit(rows,side){
+    for(const row of rows){
+      const id=key(row)
+      if(!pending.has(id))pending.set(id,{balance:new Map(),before:[],after:[],net:0})
+      const group=pending.get(id)
+      const sign=side==='before'?-1:1
+      group[side].push(row)
+      const signature=JSON.stringify(fields.slice(4).map(k=>clean(row[k])))
+      group.balance.set(signature,(group.balance.get(signature)||0)+sign)
+      group.net+=sign*availabilitySummary([row])[2].count
+    }
+  }
+  visit(old.rows,'before')
+  visit(data.rows,'after')
+  const total=pending.size,counts=[0,0,0]
+  for(const [id,g] of pending)if([...g.balance.values()].every(n=>n===0))pending.delete(id)
+  let last=-1,priorScore=Infinity,priorKey=''
+  const scores=new Map(profiles(data.rows).map(p=>[p.name,p.score]))
+  for(const c of changes){
+    const id=key(c.row),g=pending.get(id)
+    if(!g)fail()
+    for(const side of ['before','after']){
+      if(g[side].length!==c[side].length||g[side].some((r,i)=>r!==c[side][i]))fail()
+    }
+    const tier=g.after.length===0?1:g.net>0?0:2
+    if(c.tier!==tier||tier<last)fail()
+    const score=scores.get(clean(c.row.generic_name))??0
+    if(c.score!==score||c.row!==(g.after[0]||g.before[0]))fail()
+    if(tier===last&&(priorScore<score||priorScore===score&&priorKey.localeCompare(id)>0))fail()
+    priorScore=score
+    priorKey=id
+    counts[tier]++
+    last=tier
+    pending.delete(id)
+  }
+  if(pending.size)fail()
+  return {total,unchanged:total-changes.length,counts}
+}
+
+export function driver(point,byName){
+  if(!point?.peers.length)return 'No peer comparison available.'
+  const labels=['unavailable share','limited share','available share','inverse supplier count','inverse square root of row count']
+  const contributions=point.vector.map((v,i)=>point.peers.reduce((sum,p)=>sum+(v-byName.get(p.name).vector[i])**2,0))
+  const max=Math.max(...contributions)
+  return 'Closest peer: '+point.peers[0].name+'. '+(max===0?'Identical peer features.':'Largest squared differences across peers: '+labels.filter((_,i)=>contributions[i]===max).join(', ')+'.')
 }
